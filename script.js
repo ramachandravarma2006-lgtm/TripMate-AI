@@ -31,7 +31,16 @@ form.addEventListener("submit", async (event) => {
         });
 
         if (!response.ok) {
-            throw new Error("Server error: " + response.status);
+            let message = "Server error: " + response.status;
+            try {
+                const errorData = await response.json();
+                if (errorData && errorData.detail) {
+                    message = errorData.detail;
+                }
+            } catch (_) {
+                // Ignore non-JSON error responses
+            }
+            throw new Error(message);
         }
 
         const data = await response.json();

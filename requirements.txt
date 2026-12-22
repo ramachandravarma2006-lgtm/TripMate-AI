@@ -1,2 +1,6 @@
-Flask
-gunicorn
+fastapi
+uvicorn
+langgraph
+langchain-groq
+python-dotenv
+pydantic
