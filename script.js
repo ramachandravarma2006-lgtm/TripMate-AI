@@ -2,6 +2,13 @@ const form = document.getElementById("travelForm");
 const resultDiv = document.getElementById("result");
 const submitButton = form.querySelector('button[type="submit"]');
 
+// Use the same origin when served by FastAPI (production & local),
+// and fall back to localhost:8000 when opened via file:// or Live Server (5501).
+const API_BASE =
+    window.location.protocol === "file:" || window.location.port === "5501"
+        ? "http://127.0.0.1:8000"
+        : "";
+
 form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
@@ -22,7 +29,7 @@ form.addEventListener("submit", async (event) => {
     `;
 
     try {
-        const response = await fetch("http://127.0.0.1:8000/plan-trip", {
+        const response = await fetch(`${API_BASE}/plan-trip`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"

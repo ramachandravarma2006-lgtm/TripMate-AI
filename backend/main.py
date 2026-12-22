@@ -1,22 +1,25 @@
+import os
 import sys
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 # Ensure project root is on sys.path when run directly (e.g. `python backend/main.py`)
 if __package__ is None or __package__ == "":
-    project_root = Path(__file__).resolve().parent.parent
-    if str(project_root) not in sys.path:
-        sys.path.insert(0, str(project_root))
+    if str(PROJECT_ROOT) not in sys.path:
+        sys.path.insert(0, str(PROJECT_ROOT))
 
 from backend.agents.llm import get_api_key
 from backend.graph import tripmate_graph
 
 app = FastAPI(title="TripMate AI")
 
-# Allow frontend to communicate with backend
+# Allow frontend to communicate with backend when served from another origin
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -35,7 +38,22 @@ class TravelRequest(BaseModel):
 
 
 @app.get("/")
-def home():
+def serve_frontend():
+    return FileResponse(PROJECT_ROOT / "index.html")
+
+
+@app.get("/style.css")
+def serve_css():
+    return FileResponse(PROJECT_ROOT / "style.css", media_type="text/css")
+
+
+@app.get("/script.js")
+def serve_js():
+    return FileResponse(PROJECT_ROOT / "script.js", media_type="application/javascript")
+
+
+@app.get("/health")
+def health():
     return {
         "message": "Welcome to TripMate AI!",
         "status": "Running successfully",
@@ -49,8 +67,8 @@ def plan_trip(trip: TravelRequest):
         raise HTTPException(
             status_code=500,
             detail=(
-                "GROQ_API_KEY is not configured. Create a .env file in the "
-                "project root with GROQ_API_KEY=your_key and try again."
+                "GROQ_API_KEY is not configured. Set GROQ_API_KEY in your "
+                "environment variables (or .env file) and try again."
             ),
         )
 
@@ -86,4 +104,6 @@ def plan_trip(trip: TravelRequest):
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("backend.main:app", host="127.0.0.1", port=8000, reload=True)
+    port = int(os.getenv("PORT", "8000"))
+    host = "0.0.0.0" if os.getenv("PORT") else "127.0.0.1"
+    uvicorn.run("backend.main:app", host=host, port=port, reload=not os.getenv("PORT"))
